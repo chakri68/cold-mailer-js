@@ -1,0 +1,155 @@
+// This is your Prisma schema file.
+// Learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id          String   @id @default(uuid())
+  email       String   @unique
+  displayName String?
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  credentials     ApiCredential[]
+  contacts        Contact[]
+  templates       Template[]
+  campaigns       Campaign[]
+  resumes         Resume[]
+}
+
+model ApiCredential {
+  id               String   @id @default(uuid())
+  userId           String
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider         String   // "openai" | "gmail"
+  accessToken      String?
+  refreshToken     String?
+  expiresAt        DateTime?
+  apiKeyCiphertext Bytes?
+  createdAt        DateTime @default(now())
+  
+  @@unique([userId, provider])
+}
+
+model Contact {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String
+  firstName String?
+  lastName  String?
+  company   String?
+  role      String?
+  custom    String   @default("{}")  // JSON stored as string for SQLite
+  blocklist Boolean  @default(false)
+  createdAt DateTime @default(now())
+  
+  // Relations
+  campaignRecipients CampaignRecipient[]
+  
+  @@unique([userId, email])
+}
+
+model Template {
+  id           String   @id @default(uuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String
+  bodyHbs      String   // Handlebars prompt → expects JSON
+  outputSchema String?  // JSON stored as string for SQLite
+  helpers      String?  // JSON stored as string for SQLite
+  createdAt    DateTime @default(now())
+  
+  // Relations
+  campaigns Campaign[]
+}
+
+model Resume {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String               // "Backend resume v3"
+  filePath    String               // local file path in user data dir
+  fileSha256  String               // integrity + change detection
+  contentType String               // "application/pdf" | "text/markdown" | etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  summaries   ResumeSummary[]
+  campaigns   Campaign[]
+}
+
+model ResumeSummary {
+  id            String   @id @default(uuid())
+  resumeId      String
+  resume        Resume   @relation(fields: [resumeId], references: [id], onDelete: Cascade)
+  model         String   // e.g., "gpt-4.1-mini"
+  digest        String   // e.g., sha256(resume.fileSha256 + model + schemaVersion)
+  summaryJson   String   // JSON stored as string for SQLite
+  createdAt     DateTime @default(now())
+  expiresAt     DateTime // e.g., now + interval '3 days' (configurable)
+  schemaVersion Int      @default(1)
+
+  @@index([resumeId, digest])
+  @@index([expiresAt])
+}
+
+model Campaign {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  templateId  String?
+  template    Template? @relation(fields: [templateId], references: [id])
+  variables   String    @default("{}")  // JSON stored as string for SQLite
+  status      String    @default("draft") // draft | running | paused | done
+  resumeId    String?                 // selected resume for this campaign
+  resume      Resume?   @relation(fields: [resumeId], references: [id])
+  createdAt   DateTime  @default(now())
+  
+  // Relations
+  recipients  CampaignRecipient[]
+}
+
+model CampaignRecipient {
+  id              String   @id @default(uuid())
+  campaignId      String
+  campaign        Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  contactId       String
+  contact         Contact  @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  status          String   @default("queued") // queued | processing | drafted | failed | skipped
+  lastError       String?
+  provider        String?      // "gmail"
+  externalDraftId String?
+  subject         String?
+  bodyHtml        String?
+  bodyText        String?
+  tokensUsed      Int?
+  createdAt       DateTime @default(now())
+  
+  @@unique([campaignId, contactId])
+}
+
+model Job {
+  id         String   @id @default(uuid())
+  type       String   // "GENERATE_EMAIL" | "REFRESH_RESUME_SUMMARY"
+  userId     String
+  campaignId String?
+  contactId  String?
+  resumeId   String?
+  attempts   Int      @default(0)
+  status     String   @default("queued") // queued | processing | done | error
+  nextRunAt  DateTime @default(now())
+  payload    String
+  idemKey    String   @unique
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
