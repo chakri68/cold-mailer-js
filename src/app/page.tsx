@@ -14,6 +14,7 @@ import ResumesPage from "./components/ResumesPage";
 import CredentialsPage from "./components/CredentialsPage";
 import ContactsPage from "./components/ContactsPage";
 import TemplatesPage from "./components/TemplatesPage";
+import CampaignsPage from "./components/CampaignsPage";
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -78,7 +79,7 @@ export default function Home() {
           <TemplatesPage />
         </TabPanel>
         <TabPanel value={tabValue} index={4}>
-          <Typography>Campaigns - Coming Soon</Typography>
+          <CampaignsPage />
         </TabPanel>
       </Container>
     </>

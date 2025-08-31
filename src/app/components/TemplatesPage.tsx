@@ -40,6 +40,7 @@ import {
   MoreVert,
   Code,
   Visibility,
+  Info,
 } from "@mui/icons-material";
 
 interface Template {
@@ -170,6 +171,7 @@ function TemplateDialog({
           >
             <Tab label="Template" icon={<Code />} />
             <Tab label="Preview" icon={<Visibility />} />
+            <Tab label="Variables" icon={<Info />} />
           </Tabs>
 
           {tab === 0 && (
@@ -248,6 +250,172 @@ function TemplateDialog({
                 value={preview}
                 InputProps={{ readOnly: true }}
               />
+            </Box>
+          )}
+
+          {tab === 2 && (
+            <Box>
+              <Typography variant="h6" gutterBottom>
+                Available Template Variables
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                Use these variables in your Handlebars templates with double
+                curly braces: <code>{"{{variableName}}"}</code>
+              </Typography>
+
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                Contact Information:
+              </Typography>
+              <Grid container spacing={2} sx={{ mb: 3 }}>
+                <Grid size={4}>
+                  <Chip
+                    label="{{contact.firstName}}"
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+                <Grid size={4}>
+                  <Chip
+                    label="{{contact.lastName}}"
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+                <Grid size={4}>
+                  <Chip
+                    label="{{contact.email}}"
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+                <Grid size={4}>
+                  <Chip
+                    label="{{contact.company}}"
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+                <Grid size={4}>
+                  <Chip
+                    label="{{contact.title}}"
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+                <Grid size={4}>
+                  <Chip
+                    label="{{contact.linkedinUrl}}"
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+              </Grid>
+
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                Resume Summary:
+              </Typography>
+              <Grid container spacing={2} sx={{ mb: 3 }}>
+                <Grid size={6}>
+                  <Chip
+                    label="{{resume.headline}}"
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+                <Grid size={6}>
+                  <Chip
+                    label="{{resume.coreSkills}}"
+                    size="small"
+                    variant="outlined"
+                  />
+                </Grid>
+              </Grid>
+
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                Recent Experience (Arrays):
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+                Use <code>{"{{#each}}"}</code> loops for arrays:
+              </Typography>
+              <Box sx={{ mb: 3, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
+                <Typography
+                  variant="body2"
+                  component="pre"
+                  sx={{ fontFamily: "monospace" }}
+                >
+                  {`{{#each resume.recentCompanies}}
+  Company: {{name}}
+  Role: {{role}}
+  Period: {{from}} - {{to}}
+  Description: {{description}}
+{{/each}}`}
+                </Typography>
+              </Box>
+
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                Highlights & Achievements:
+              </Typography>
+              <Box sx={{ mb: 3, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
+                <Typography
+                  variant="body2"
+                  component="pre"
+                  sx={{ fontFamily: "monospace" }}
+                >
+                  {`{{#each resume.highlights}}
+  • {{this}}
+{{/each}}
+
+{{#each resume.proofPoints}}
+  {{metric}}: {{value}}
+{{/each}}`}
+                </Typography>
+              </Box>
+
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                Professional Links:
+              </Typography>
+              <Box sx={{ mb: 3, p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
+                <Typography
+                  variant="body2"
+                  component="pre"
+                  sx={{ fontFamily: "monospace" }}
+                >
+                  {`{{#each resume.links}}
+  {{type}}: {{url}}
+{{/each}}`}
+                </Typography>
+              </Box>
+
+              <Typography variant="subtitle1" gutterBottom fontWeight="bold">
+                Example Template:
+              </Typography>
+              <Box sx={{ p: 2, bgcolor: "grey.50", borderRadius: 1 }}>
+                <Typography
+                  variant="body2"
+                  component="pre"
+                  sx={{ fontFamily: "monospace" }}
+                >
+                  {`Subject: {{contact.firstName}}, let's discuss {{resume.headline}}
+
+Hi {{contact.firstName}},
+
+I noticed your work at {{contact.company}} as {{contact.title}}. 
+Your background caught my attention, especially given my experience in:
+
+{{#each resume.coreSkills}}
+• {{this}}
+{{/each}}
+
+I've recently worked at:
+{{#each resume.recentCompanies}}
+{{name}} as {{role}} ({{from}} - {{to}})
+{{/each}}
+
+Would you be open to a brief conversation?
+
+Best regards`}
+                </Typography>
+              </Box>
             </Box>
           )}
         </Box>

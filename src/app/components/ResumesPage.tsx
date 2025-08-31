@@ -418,7 +418,18 @@ export default function ResumesPage() {
                     <ListItem key={index}>
                       <ListItemText
                         primary={`${experience.role} at ${experience.name}`}
-                        secondary={`${experience.from} - ${experience.to}`}
+                        secondary={
+                          <Box>
+                            <Typography variant="body2" color="text.secondary">
+                              {experience.from} - {experience.to}
+                            </Typography>
+                            {experience.description && (
+                              <Typography variant="body2" sx={{ mt: 0.5 }}>
+                                {experience.description}
+                              </Typography>
+                            )}
+                          </Box>
+                        }
                       />
                     </ListItem>
                   )
@@ -583,6 +594,23 @@ export default function ResumesPage() {
                         handleEditFieldChange("recentCompanies", updated);
                       }}
                       margin="normal"
+                    />
+                    <TextField
+                      fullWidth
+                      label="Description"
+                      value={exp.description || ""}
+                      onChange={(e) => {
+                        const updated = [...editingSummary.recentCompanies];
+                        updated[index] = {
+                          ...updated[index],
+                          description: e.target.value,
+                        };
+                        handleEditFieldChange("recentCompanies", updated);
+                      }}
+                      margin="normal"
+                      multiline
+                      rows={3}
+                      helperText="Brief description of your role and key achievements"
                     />
                     <Box sx={{ display: "flex", gap: 2 }}>
                       <TextField

@@ -32,7 +32,8 @@ Return a JSON object with EXACTLY this structure:
       "name": "Company Name",
       "role": "Job Title",
       "from": "Start Date",
-      "to": "End Date"
+      "to": "End Date",
+      "description": "Brief description of role and key achievements"
     }
   ], // Array of objects, max 10 items, OPTIONAL
   "proofPoints": [
@@ -52,7 +53,7 @@ Return a JSON object with EXACTLY this structure:
 Important:
 - coreSkills: MUST be array of strings
 - highlights: MUST be array of strings  
-- recentCompanies: MUST be array of objects with name, role, from, to fields
+- recentCompanies: MUST be array of objects with name, role, from, to, and description fields
 - proofPoints: MUST be array of objects with metric and value fields
 - links: MUST be array of objects with type and url fields
 - Only include fields where you have explicit information from the resume
@@ -193,7 +194,8 @@ Return a JSON object with EXACTLY this structure:
       "name": "Company Name",
       "role": "Job Title",
       "from": "Start Date",
-      "to": "End Date"
+      "to": "End Date",
+      "description": "Brief description of role and key achievements"
     }
   ], // Array of objects, max 10 items, OPTIONAL
   "proofPoints": [
@@ -213,7 +215,7 @@ Return a JSON object with EXACTLY this structure:
 Important:
 - coreSkills: MUST be array of strings
 - highlights: MUST be array of strings  
-- recentCompanies: MUST be array of objects with name, role, from, to fields
+- recentCompanies: MUST be array of objects with name, role, from, to, and description fields
 - proofPoints: MUST be array of objects with metric and value fields
 - links: MUST be array of objects with type and url fields
 - Only include fields where you have explicit information from the resume
@@ -287,12 +289,18 @@ Please generate a personalized email by:
 2. Making it sound natural and professional
 3. Ensuring all placeholders are resolved
 
-Return the result as JSON with:
-- subject: Email subject line
-- body: Complete email body
-- metadata: Any additional context or notes
+Return the result as JSON with EXACTLY this structure:
+{
+  "subject": "Email subject line",
+  "bodyHtml": "Complete email body in HTML format",
+  "bodyText": "Complete email body in plain text format"
+}
 
-Be concise, professional, and personalized.
+Requirements:
+- subject: Must be a compelling, personalized subject line
+- bodyHtml: Must be properly formatted HTML email content
+- bodyText: Must be the same content as bodyHtml but in plain text format
+- Make it concise, professional, and highly personalized
 `.trim();
 
   try {

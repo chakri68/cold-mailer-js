@@ -105,6 +105,9 @@ export class JobWorker {
         case "GENERATE_EMAIL":
           await this.processEmailGeneration(job);
           break;
+        case "GENERATE_CAMPAIGN_EMAIL":
+          await this.processCampaignEmailGeneration(job);
+          break;
         default:
           throw new Error(`Unknown job type: ${job.type}`);
       }
@@ -222,6 +225,121 @@ export class JobWorker {
       .createHash("sha256")
       .update(`${fileSha256}|${model}|${schemaVersion}`)
       .digest("hex");
+  }
+
+  private async processCampaignEmailGeneration(job: any) {
+    const payload = JSON.parse(job.payload);
+    const {
+      campaignId,
+      recipientId,
+      contactId,
+      templateId,
+      resumeId,
+      variables,
+    } = payload;
+
+    logger.info(
+      `Processing campaign email generation for recipient ${recipientId}`
+    );
+
+    // Get the campaign recipient
+    const recipient = await prisma.campaignRecipient.findUnique({
+      where: { id: recipientId },
+      include: {
+        contact: true,
+        campaign: {
+          include: {
+            template: true,
+            resume: {
+              include: {
+                summaries: {
+                  where: {
+                    expiresAt: {
+                      gt: new Date(),
+                    },
+                  },
+                  orderBy: {
+                    createdAt: "desc",
+                  },
+                  take: 1,
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+
+    if (!recipient) {
+      throw new Error(`Campaign recipient ${recipientId} not found`);
+    }
+
+    if (!recipient.campaign.template) {
+      throw new Error(`Template not found for campaign ${campaignId}`);
+    }
+
+    // Update recipient status to processing
+    await prisma.campaignRecipient.update({
+      where: { id: recipientId },
+      data: { status: "processing" },
+    });
+
+    try {
+      // Get OpenAI API key
+      const apiKey = await this.getOpenAIApiKey(job.userId);
+      if (!apiKey) {
+        throw new Error(
+          "OpenAI API key not configured. Please add your API key in the credentials section."
+        );
+      }
+
+      // Prepare template context
+      const templateVariables = JSON.parse(variables || "{}");
+      const resumeData = recipient.campaign.resume?.summaries[0]
+        ? JSON.parse(recipient.campaign.resume.summaries[0].summaryJson)
+        : null;
+
+      const contactInfo = {
+        firstName: recipient.contact.firstName,
+        lastName: recipient.contact.lastName,
+        email: recipient.contact.email,
+        company: recipient.contact.company,
+        title: recipient.contact.role, // Use 'role' from schema
+      };
+
+      // Generate email using template and OpenAI
+      const { generateEmailFromTemplate } = await import("@/lib/openai");
+      const emailResult = await generateEmailFromTemplate(
+        apiKey,
+        recipient.campaign.template.bodyHbs,
+        resumeData,
+        contactInfo
+      );
+
+      // Update recipient with generated email
+      await prisma.campaignRecipient.update({
+        where: { id: recipientId },
+        data: {
+          status: "drafted",
+          subject: emailResult.subject,
+          bodyHtml: emailResult.bodyHtml,
+          bodyText: emailResult.bodyText,
+        },
+      });
+
+      logger.info(`Successfully generated email for recipient ${recipientId}`);
+    } catch (error) {
+      // Update recipient status to failed
+      await prisma.campaignRecipient.update({
+        where: { id: recipientId },
+        data: {
+          status: "failed",
+          lastError: error instanceof Error ? error.message : String(error),
+        },
+      });
+
+      throw error; // Re-throw to be handled by job error handler
+    }
   }
 
   private async handleJobError(job: any, error: any) {

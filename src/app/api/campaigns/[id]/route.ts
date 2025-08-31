@@ -205,3 +205,106 @@ export async function DELETE(
     );
   }
 }
+
+// PATCH /api/campaigns/[id] - Update campaign status
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: { id: string } }
+) {
+  try {
+    const body = await request.json();
+    const { status } = body;
+
+    if (!status) {
+      return NextResponse.json(
+        { error: "Status is required" },
+        { status: 400 }
+      );
+    }
+
+    // Validate status
+    const validStatuses = ["draft", "running", "paused", "done"];
+    if (!validStatuses.includes(status)) {
+      return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+    }
+
+    // Check if campaign exists
+    const existingCampaign = await prisma.campaign.findUnique({
+      where: { id: params.id },
+    });
+
+    if (!existingCampaign) {
+      return NextResponse.json(
+        { error: "Campaign not found" },
+        { status: 404 }
+      );
+    }
+
+    // Update campaign status
+    const campaign = await prisma.campaign.update({
+      where: { id: params.id },
+      data: { status },
+      include: {
+        template: {
+          select: { id: true, name: true },
+        },
+        resume: {
+          select: { id: true, name: true },
+        },
+        recipients: {
+          include: {
+            contact: {
+              select: {
+                firstName: true,
+                lastName: true,
+                email: true,
+              },
+            },
+          },
+        },
+      },
+    });
+
+    // If status is changed to "running", create jobs for email generation
+    if (status === "running" && existingCampaign.status !== "running") {
+      const queuedRecipients = campaign.recipients.filter(
+        (recipient) => recipient.status === "queued"
+      );
+
+      // Create jobs for each queued recipient
+      const jobs = await Promise.all(
+        queuedRecipients.map((recipient) =>
+          prisma.job.create({
+            data: {
+              type: "GENERATE_CAMPAIGN_EMAIL",
+              userId: existingCampaign.userId,
+              campaignId: campaign.id,
+              payload: JSON.stringify({
+                campaignId: campaign.id,
+                recipientId: recipient.id,
+                contactId: recipient.contactId,
+                templateId: campaign.template?.id,
+                resumeId: campaign.resume?.id,
+                variables: existingCampaign.variables,
+              }),
+              status: "queued",
+              idemKey: `campaign-${campaign.id}-recipient-${recipient.id}`,
+            },
+          })
+        )
+      );
+
+      console.log(
+        `Created ${jobs.length} email generation jobs for campaign ${campaign.id}`
+      );
+    }
+
+    return NextResponse.json({ campaign });
+  } catch (error) {
+    console.error("Failed to update campaign status:", error);
+    return NextResponse.json(
+      { error: "Failed to update campaign status" },
+      { status: 500 }
+    );
+  }
+}

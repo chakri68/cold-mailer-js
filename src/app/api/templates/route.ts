@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     }
 
     // For now, use a default userId. In a real app, this would come from auth
-    const userId = "default-user";
+    const userId = "user-1";
 
     const template = await prisma.template.create({
       data: {
